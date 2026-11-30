@@ -6,7 +6,7 @@ from docling.document_converter import DocumentConverter
 
 # Replace this with your actual uploaded PDF filename
 PDF_PATH = Path(
-    "data/uploads/Deficiency_Certificate.pdf"
+    "data/uploads/YOUR_DOCUMENT_ID.pdf"
 )
 
 OUTPUT_DIR = Path("data/processed")
