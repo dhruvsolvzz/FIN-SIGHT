@@ -1,7 +1,10 @@
 
 from typing import Annotated
 from uuid import uuid4
+from uuid import UUID
 
+from app.services.document_parser import parse_pdf
+from app.schemas.document import DocumentParseResponse
 from fastapi import APIRouter, File, UploadFile, status
 
 from app.schemas.document import DocumentUploadResponse
@@ -53,3 +56,15 @@ def upload_document(
         status="uploaded"
     )
     # TODO: Add error handling
+
+
+@router.post(
+    "/{document_id}/parse",
+    response_model=DocumentParseResponse,
+    status_code=200
+)
+def parse_document(
+    document_id: UUID
+) -> DocumentParseResponse:
+
+    return DocumentParseResponse(**parse_pdf(document_id))

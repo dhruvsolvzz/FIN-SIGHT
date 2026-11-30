@@ -1,7 +1,6 @@
  
 from functools import lru_cache
 from pathlib import Path
-
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,6 +10,11 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     environment: str = "development"
     debug: bool = True
+
+    processed_dir: Path = Path("data/processed")
+    max_pdf_pages: int = 300
+    document_timeout_seconds: int = 120
+
 
     # Document ingestion settings
     upload_dir: Path = Path("data/uploads")
