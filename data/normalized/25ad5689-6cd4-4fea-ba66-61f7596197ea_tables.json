@@ -45909,41 +45909,8 @@
       "missing_positions": []
     }
   ],
-  "continuation_record_count": 10,
+  "continuation_record_count": 7,
   "continuation_records": [
-    {
-      "source_text_index": 6,
-      "self_ref": "#/texts/6",
-      "parent": {
-        "$ref": "#/body"
-      },
-      "content_layer": "body",
-      "label": "section_header",
-      "record_type": "continuation_candidate",
-      "text": "ANY JPA STATEMENT OF INCOME AND CHANGES IN RETAINED EARNINGS FOR THE YEARS ENDED JUNE 30, 1997 AND 1996 (INTERNAL REPORT)",
-      "original_text": "ANY JPA STATEMENT OF INCOME AND CHANGES IN RETAINED EARNINGS FOR THE YEARS ENDED JUNE 30, 1997 AND 1996 (INTERNAL REPORT)",
-      "pages": [
-        4
-      ],
-      "provenance": [
-        {
-          "page_no": 4,
-          "bbox": {
-            "l": 218.18,
-            "t": 501.496,
-            "r": 589.0399999999998,
-            "b": 445.864,
-            "coord_origin": "BOTTOMLEFT"
-          },
-          "charspan": [
-            0,
-            121
-          ]
-        }
-      ],
-      "continuation_of_table": null,
-      "needs_verification": true
-    },
     {
       "source_text_index": 7,
       "self_ref": "#/texts/7",
@@ -46110,39 +46077,6 @@
       "needs_verification": true
     },
     {
-      "source_text_index": 12,
-      "self_ref": "#/texts/12",
-      "parent": {
-        "$ref": "#/body"
-      },
-      "content_layer": "body",
-      "label": "section_header",
-      "record_type": "continuation_candidate",
-      "text": "ANY JPA COMBINING STATEMENT OF INCOME AND CHANGES IN RETAINED EARNINGS LIABILITY PROGRAM",
-      "original_text": "ANY JPA COMBINING STATEMENT OF INCOME AND CHANGES IN RETAINED EARNINGS LIABILITY PROGRAM",
-      "pages": [
-        6
-      ],
-      "provenance": [
-        {
-          "page_no": 6,
-          "bbox": {
-            "l": 209.96,
-            "t": 501.98386,
-            "r": 579.3773600000001,
-            "b": 461.85664,
-            "coord_origin": "BOTTOMLEFT"
-          },
-          "charspan": [
-            0,
-            88
-          ]
-        }
-      ],
-      "continuation_of_table": null,
-      "needs_verification": true
-    },
-    {
       "source_text_index": 14,
       "self_ref": "#/texts/14",
       "parent": {
@@ -46164,39 +46098,6 @@
             "t": 492.80386,
             "r": 717.37492,
             "b": 484.17664,
-            "coord_origin": "BOTTOMLEFT"
-          },
-          "charspan": [
-            0,
-            100
-          ]
-        }
-      ],
-      "continuation_of_table": null,
-      "needs_verification": true
-    },
-    {
-      "source_text_index": 15,
-      "self_ref": "#/texts/15",
-      "parent": {
-        "$ref": "#/body"
-      },
-      "content_layer": "body",
-      "label": "section_header",
-      "record_type": "continuation_candidate",
-      "text": "ANY JPA COMBINING STATEMENT OF INCOME AND CHANGES IN RETAINED EARNINGS WORKERS' COMPENSATION PROGRAM",
-      "original_text": "ANY JPA COMBINING STATEMENT OF INCOME AND CHANGES IN RETAINED EARNINGS WORKERS' COMPENSATION PROGRAM",
-      "pages": [
-        8
-      ],
-      "provenance": [
-        {
-          "page_no": 8,
-          "bbox": {
-            "l": 210.14,
-            "t": 504.32385999999997,
-            "r": 579.55736,
-            "b": 464.19664,
             "coord_origin": "BOTTOMLEFT"
           },
           "charspan": [
