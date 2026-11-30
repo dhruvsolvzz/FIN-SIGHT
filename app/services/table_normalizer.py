@@ -26,8 +26,20 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------
 
 STANDALONE_FINANCIAL_VALUE_PATTERN = re.compile(
-    r"^\s*\(?\$?\s*[\d,]+(?:\.\d+)?\)?\s*$"
+    r"""
+    ^\s*
+    (?:
+        \$\s*\(\s*[\d,]+(?:\.\d+)?\s*\)
+        |
+        \(\s*\$?\s*[\d,]+(?:\.\d+)?\s*\)
+        |
+        \$?\s*[\d,]+(?:\.\d+)?
+    )
+    \s*$
+    """,
+    re.VERBOSE,
 )
+
 
 RETAINED_EARNINGS_PATTERN = re.compile(
     r"\bRETAINED\s+EARNINGS\b",
