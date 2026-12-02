@@ -1,0 +1,77 @@
+
+[
+  {
+    "id": "Q001",
+    "question": "What were the total assets in 1997?",
+    "filters": {},
+    "relevant_sources": [[1, 10]]
+  },
+  {
+    "id": "Q002",
+    "question": "What were the total liabilities in 1997?",
+    "filters": {},
+    "relevant_sources": [[1, 16]]
+  },
+  {
+    "id": "Q003",
+    "question": "What were retained earnings reported on the balance sheet in 1997?",
+    "filters": {
+      "table_index": 1,
+      "section": "EQUITY"
+    },
+    "relevant_sources": [[1, 18]]
+  },
+  {
+    "id": "Q004",
+    "question": "What were beginning retained earnings in 1997?",
+    "filters": {
+      "table_index": 2,
+      "section": "EXPENSES"
+    },
+    "relevant_sources": [[2, 17]]
+  },
+  {
+    "id": "Q005",
+    "question": "What were total incurred losses in the liability program?",
+    "filters": {
+      "table_index": 3,
+      "section": "EXPENSES"
+    },
+    "relevant_sources": [[3, 8]]
+  },
+  {
+    "id": "Q006",
+    "question": "What were incurred losses in the workers compensation program?",
+    "filters": {
+      "table_index": 4,
+      "section": "EXPENSES"
+    },
+    "relevant_sources": [[4, 8]]
+  },
+  {
+    "id": "Q007",
+    "question": "What was cash at the end of the year?",
+    "filters": {
+      "table_index": 0
+    },
+    "relevant_sources": [[0, 18]]
+  },
+  {
+    "id": "Q008",
+    "question": "What was combined total revenue in 1997?",
+    "filters": {
+      "table_index": 2,
+      "section": "REVENUES"
+    },
+    "relevant_sources": [[2, 5]]
+  },
+  {
+    "id": "Q009",
+    "question": "Compare total assets and total liabilities in 1997.",
+    "filters": {},
+    "relevant_sources": [
+      [1, 10],
+      [1, 16]
+    ]
+  }
+]
