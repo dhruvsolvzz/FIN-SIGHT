@@ -3,25 +3,24 @@ from unittest.mock import Mock
 
 import pytest
 
-from app.schemas.answer import GeneratedAnswer
+from app.schemas.answer import AnswerClaim, GeneratedAnswer
 from app.schemas.rag import RAGResponse
 from app.services.rag_service import RAGService
-from app.services.context_builder import EvidenceContext, EvidenceItem, EvidenceSource
+from app.services.context_builder import (
+    EvidenceContext,
+    EvidenceItem,
+    EvidenceSource,
+)
 from app.services.citation_validator import CitationValidationResult
 
 
 @pytest.fixture
 def mock_dependencies():
-    retrieval_service = Mock()
-    context_builder = Mock()
-    answer_generator = Mock()
-    citation_validator = Mock()
-
     return {
-        "retrieval_service": retrieval_service,
-        "context_builder": context_builder,
-        "answer_generator": answer_generator,
-        "citation_validator": citation_validator,
+        "retrieval_service": Mock(),
+        "context_builder": Mock(),
+        "answer_generator": Mock(),
+        "citation_validator": Mock(),
     }
 
 
@@ -57,8 +56,12 @@ def sample_context():
 @pytest.fixture
 def sample_answer():
     return GeneratedAnswer(
-        answer="Total assets in 1997 were $27,275,300.",
-        citations=["E1"],
+        claims=[
+            AnswerClaim(
+                text="Total assets in 1997 were $27,275,300.",
+                citations=["E1"],
+            )
+        ],
         insufficient_evidence=False,
     )
 
@@ -96,7 +99,9 @@ def test_successful_rag_pipeline(
     )
 
     assert isinstance(response, RAGResponse)
-    assert response.answer == "Total assets in 1997 were $27,275,300."
+    assert response.answer == (
+        "Total assets in 1997 were $27,275,300. 【E1】"
+    )
     assert response.citations == ["E1"]
     assert response.citation_valid is True
     assert response.insufficient_evidence is False
@@ -106,6 +111,48 @@ def test_successful_rag_pipeline(
     builder.build.assert_called_once()
     generator.generate.assert_called_once_with(sample_context)
     validator.validate.assert_called_once()
+
+
+def test_multiple_claims_are_formatted_individually(
+    rag_service,
+    mock_dependencies,
+    sample_context,
+):
+    generated_answer = GeneratedAnswer(
+        claims=[
+            AnswerClaim(
+                text="Total assets were $27,275,300.",
+                citations=["E1"],
+            ),
+            AnswerClaim(
+                text="Total liabilities were $24,664,500.",
+                citations=["E2"],
+            ),
+        ],
+        insufficient_evidence=False,
+    )
+
+    mock_dependencies["retrieval_service"].search.return_value = [Mock()]
+    mock_dependencies["context_builder"].build.return_value = sample_context
+    mock_dependencies["answer_generator"].generate.return_value = generated_answer
+    mock_dependencies["citation_validator"].validate.return_value = (
+        CitationValidationResult(
+            is_valid=True,
+            errors=[],
+            valid_citations=["E1", "E2"],
+            unknown_citations=[],
+            duplicate_citations=[],
+        )
+    )
+
+    response = rag_service.ask("Compare assets and liabilities.")
+
+    assert response.answer == (
+        "Total assets were $27,275,300. 【E1】\n\n"
+        "Total liabilities were $24,664,500. 【E2】"
+    )
+    assert response.citations == ["E1", "E2"]
+    assert response.citation_valid is True
 
 
 def test_empty_question_rejected(rag_service, mock_dependencies):
@@ -140,8 +187,7 @@ def test_no_retrieved_evidence(
     )
 
     insufficient_answer = GeneratedAnswer(
-        answer="I don't have enough evidence to answer this question.",
-        citations=[],
+        claims=[],
         insufficient_evidence=True,
     )
 
@@ -165,6 +211,7 @@ def test_no_retrieved_evidence(
     assert response.citations == []
     assert response.citation_valid is True
     assert response.retrieval_count == 0
+    assert "sufficient evidence" in response.answer
 
     generator.generate.assert_called_once_with(empty_context)
 

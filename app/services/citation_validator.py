@@ -1,25 +1,23 @@
 
-from __future__ import annotations
-
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from app.schemas.answer import GeneratedAnswer
 from app.services.context_builder import EvidenceContext
 
 
-@dataclass(frozen=True)
+@dataclass
 class CitationValidationResult:
-    """Result of validating generated answer citations."""
+    """Result of structural citation validation."""
 
     is_valid: bool
-    errors: list[str]
-    valid_citations: list[str]
-    unknown_citations: list[str]
-    duplicate_citations: list[str]
+    errors: list[str] = field(default_factory=list)
+    valid_citations: list[str] = field(default_factory=list)
+    unknown_citations: list[str] = field(default_factory=list)
+    duplicate_citations: list[str] = field(default_factory=list)
 
 
 class CitationValidator:
-    """Validates LLM citations against retrieved evidence."""
+    """Validates citation references and claim-level citation structure."""
 
     def validate(
         self,
@@ -32,55 +30,71 @@ class CitationValidator:
             for item in context.evidence
         }
 
-        citations = answer.citations
-
-        unknown = [
-            citation
-            for citation in citations
-            if citation not in available_ids
-        ]
-
-        seen: set[str] = set()
-        duplicates: list[str] = []
-
-        for citation in citations:
-            if citation in seen and citation not in duplicates:
-                duplicates.append(citation)
-
-            seen.add(citation)
-
         errors: list[str] = []
+        valid_citations: list[str] = []
+        unknown_citations: list[str] = []
+        duplicate_citations: list[str] = []
 
-        if unknown:
+        seen_valid: set[str] = set()
+        seen_unknown: set[str] = set()
+
+        if answer.insufficient_evidence and answer.claims:
             errors.append(
-                f"Unknown evidence IDs: {unknown}"
+                "Answer is marked insufficient but contains claims."
             )
 
-        if duplicates:
+        if not answer.insufficient_evidence and not answer.claims:
             errors.append(
-                f"Duplicate citations: {duplicates}"
+                "Answer is marked sufficient but contains no claims."
             )
 
-        if answer.insufficient_evidence and citations:
-            errors.append(
-                "An insufficient-evidence answer must not contain citations."
-            )
+        for index, claim in enumerate(answer.claims, start=1):
+            claim_label = f"Claim {index}"
 
-        if not answer.insufficient_evidence and not citations:
-            errors.append(
-                "A sufficient-evidence answer must contain citations."
-            )
+            if not claim.text.strip():
+                errors.append(f"{claim_label} has empty text.")
 
-        valid_citations = [
-            citation
-            for citation in citations
-            if citation in available_ids
-        ]
+            if not claim.citations:
+                errors.append(
+                    f"{claim_label} has no supporting citations."
+                )
+                continue
+
+            claim_seen: set[str] = set()
+
+            for citation_id in claim.citations:
+
+                if citation_id in claim_seen:
+                    if citation_id not in duplicate_citations:
+                        duplicate_citations.append(citation_id)
+
+                    errors.append(
+                        f"{claim_label} contains duplicate citation "
+                        f"'{citation_id}'."
+                    )
+                    continue
+
+                claim_seen.add(citation_id)
+
+                if citation_id not in available_ids:
+                    if citation_id not in seen_unknown:
+                        unknown_citations.append(citation_id)
+                        seen_unknown.add(citation_id)
+
+                    errors.append(
+                        f"{claim_label} references unknown evidence "
+                        f"ID '{citation_id}'."
+                    )
+                    continue
+
+                if citation_id not in seen_valid:
+                    valid_citations.append(citation_id)
+                    seen_valid.add(citation_id)
 
         return CitationValidationResult(
             is_valid=not errors,
             errors=errors,
             valid_citations=valid_citations,
-            unknown_citations=unknown,
-            duplicate_citations=duplicates,
+            unknown_citations=unknown_citations,
+            duplicate_citations=duplicate_citations,
         )

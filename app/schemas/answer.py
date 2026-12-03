@@ -2,20 +2,36 @@
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class GeneratedAnswer(BaseModel):
-    """Structured answer generated from retrieved financial evidence."""
+class AnswerClaim(BaseModel):
+    """One factual claim supported by retrieved evidence."""
 
     model_config = ConfigDict(extra="forbid")
 
-    answer: str = Field(
-        description="Answer based strictly on the supplied evidence."
+    text: str = Field(
+        description="One self-contained factual statement."
     )
 
     citations: list[str] = Field(
+        description="Evidence IDs directly supporting this claim."
+    )
+
+
+class GeneratedAnswer(BaseModel):
+    """Structured claims generated from financial evidence."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    claims: list[AnswerClaim] = Field(
         default_factory=list,
-        description="Evidence IDs supporting the answer, such as E1 or E2."
+        description=(
+            "Individual factual claims. Every claim must have "
+            "its own supporting evidence IDs."
+        ),
     )
 
     insufficient_evidence: bool = Field(
-        description="True if the evidence cannot adequately answer the question."
+        description=(
+            "True when the supplied evidence cannot adequately "
+            "answer the question."
+        )
     )

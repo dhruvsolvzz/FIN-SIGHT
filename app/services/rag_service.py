@@ -1,5 +1,6 @@
 
 from app.schemas.rag import RAGResponse
+
 from app.services.retrieval_service import RetrievalService
 from app.services.context_builder import ContextBuilder
 from app.services.answer_generator import AnswerGenerator
@@ -18,6 +19,31 @@ class RAGService:
         self.context_builder = context_builder
         self.answer_generator = answer_generator
         self.citation_validator = citation_validator
+
+    @staticmethod
+    def _format_claims(claims) -> str:
+        """
+        Convert claim-level output into a human-readable answer.
+
+        Each claim retains its own citation references.
+        """
+
+        formatted_claims = []
+
+        for claim in claims:
+            citation_text = " ".join(
+                f"【{citation_id}】"
+                for citation_id in claim.citations
+            )
+
+            formatted_claim = claim.text.strip()
+
+            if citation_text:
+                formatted_claim = f"{formatted_claim} {citation_text}"
+
+            formatted_claims.append(formatted_claim)
+
+        return "\n\n".join(formatted_claims)
 
     def ask(
         self,
@@ -58,7 +84,7 @@ class RAGService:
             retrieval_results=retrieval_results,
         )
 
-        # 4. Generate a structured answer
+        # 4. Generate claim-level structured answer
         generated_answer = self.answer_generator.generate(context)
 
         # 5. Validate citations against retrieved evidence
@@ -67,7 +93,7 @@ class RAGService:
             context=context,
         )
 
-        # 6. Fail closed if citation validation fails
+        # 6. Fail closed if structural citation validation fails
         if not validation.is_valid:
             return RAGResponse(
                 answer=(
@@ -82,11 +108,31 @@ class RAGService:
                 retrieval_count=len(retrieval_results),
             )
 
-        # 7. Return validated response
+        # 7. Handle insufficient evidence
+        if generated_answer.insufficient_evidence:
+            return RAGResponse(
+                answer=(
+                    "I couldn't find sufficient evidence "
+                    "in the available documents to answer this question."
+                ),
+                citations=[],
+                insufficient_evidence=True,
+                citation_valid=True,
+                citation_errors=[],
+                evidence=context.evidence,
+                retrieval_count=len(retrieval_results),
+            )
+
+        # 8. Convert individual claims into final answer
+        final_answer = self._format_claims(
+            generated_answer.claims
+        )
+
+        # 9. Return validated response
         return RAGResponse(
-            answer=generated_answer.answer,
+            answer=final_answer,
             citations=validation.valid_citations,
-            insufficient_evidence=generated_answer.insufficient_evidence,
+            insufficient_evidence=False,
             citation_valid=True,
             citation_errors=[],
             evidence=context.evidence,

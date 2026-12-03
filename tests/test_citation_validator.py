@@ -1,13 +1,9 @@
 
 import pytest
 
-from app.schemas.answer import GeneratedAnswer
-from app.services.context_builder import (
-    ContextBuilder,
-)
-from app.services.citation_validator import (
-    CitationValidator,
-)
+from app.schemas.answer import AnswerClaim, GeneratedAnswer
+from app.services.context_builder import ContextBuilder
+from app.services.citation_validator import CitationValidator
 
 
 @pytest.fixture
@@ -66,8 +62,12 @@ def validator():
 
 def test_valid_citations(validator, context):
     answer = GeneratedAnswer(
-        answer="Assets were $27,275,300.",
-        citations=["E1"],
+        claims=[
+            AnswerClaim(
+                text="Assets were $27,275,300.",
+                citations=["E1"],
+            )
+        ],
         insufficient_evidence=False,
     )
 
@@ -80,8 +80,12 @@ def test_valid_citations(validator, context):
 
 def test_unknown_citation(validator, context):
     answer = GeneratedAnswer(
-        answer="Assets were $27,275,300.",
-        citations=["E99"],
+        claims=[
+            AnswerClaim(
+                text="Assets were $27,275,300.",
+                citations=["E99"],
+            )
+        ],
         insufficient_evidence=False,
     )
 
@@ -93,8 +97,12 @@ def test_unknown_citation(validator, context):
 
 def test_duplicate_citations(validator, context):
     answer = GeneratedAnswer(
-        answer="Assets were $27,275,300.",
-        citations=["E1", "E1"],
+        claims=[
+            AnswerClaim(
+                text="Assets were $27,275,300.",
+                citations=["E1", "E1"],
+            )
+        ],
         insufficient_evidence=False,
     )
 
@@ -106,14 +114,22 @@ def test_duplicate_citations(validator, context):
 
 def test_missing_citations(validator, context):
     answer = GeneratedAnswer(
-        answer="Assets were $27,275,300.",
-        citations=[],
+        claims=[
+            AnswerClaim(
+                text="Assets were $27,275,300.",
+                citations=[],
+            )
+        ],
         insufficient_evidence=False,
     )
 
     result = validator.validate(answer, context)
 
     assert result.is_valid is False
+    assert any(
+        "no supporting citations" in error
+        for error in result.errors
+    )
 
 
 def test_insufficient_evidence_without_citations(
@@ -121,23 +137,28 @@ def test_insufficient_evidence_without_citations(
     context,
 ):
     answer = GeneratedAnswer(
-        answer="I could not find sufficient evidence.",
-        citations=[],
+        claims=[],
         insufficient_evidence=True,
     )
 
     result = validator.validate(answer, context)
 
     assert result.is_valid is True
+    assert result.valid_citations == []
+    assert result.errors == []
 
 
-def test_insufficient_evidence_with_citations(
+def test_insufficient_evidence_with_claims(
     validator,
     context,
 ):
     answer = GeneratedAnswer(
-        answer="I could not find sufficient evidence.",
-        citations=["E1"],
+        claims=[
+            AnswerClaim(
+                text="Assets were $27,275,300.",
+                citations=["E1"],
+            )
+        ],
         insufficient_evidence=True,
     )
 
@@ -148,8 +169,16 @@ def test_insufficient_evidence_with_citations(
 
 def test_valid_multiple_citations(validator, context):
     answer = GeneratedAnswer(
-        answer="Assets were $27,275,300 and liabilities were $24,664,500.",
-        citations=["E1", "E2"],
+        claims=[
+            AnswerClaim(
+                text="Assets were $27,275,300.",
+                citations=["E1"],
+            ),
+            AnswerClaim(
+                text="Liabilities were $24,664,500.",
+                citations=["E2"],
+            ),
+        ],
         insufficient_evidence=False,
     )
 
@@ -157,12 +186,17 @@ def test_valid_multiple_citations(validator, context):
 
     assert result.is_valid is True
     assert result.valid_citations == ["E1", "E2"]
+    assert result.errors == []
 
 
 def test_unknown_and_valid_citations(validator, context):
     answer = GeneratedAnswer(
-        answer="Financial information.",
-        citations=["E1", "E99"],
+        claims=[
+            AnswerClaim(
+                text="Financial information is available.",
+                citations=["E1", "E99"],
+            )
+        ],
         insufficient_evidence=False,
     )
 
@@ -171,3 +205,28 @@ def test_unknown_and_valid_citations(validator, context):
     assert result.is_valid is False
     assert result.valid_citations == ["E1"]
     assert result.unknown_citations == ["E99"]
+
+
+def test_same_citation_can_support_multiple_claims(
+    validator,
+    context,
+):
+    answer = GeneratedAnswer(
+        claims=[
+            AnswerClaim(
+                text="Assets were reported in the Balance Sheet.",
+                citations=["E1"],
+            ),
+            AnswerClaim(
+                text="The asset figure was $27,275,300.",
+                citations=["E1"],
+            ),
+        ],
+        insufficient_evidence=False,
+    )
+
+    result = validator.validate(answer, context)
+
+    assert result.is_valid is True
+    assert result.valid_citations == ["E1"]
+    assert result.errors == []
