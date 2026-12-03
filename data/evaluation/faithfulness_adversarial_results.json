@@ -1,0 +1,209 @@
+{
+    "total_cases": 20,
+    "completed_cases": 20,
+    "correct_verdicts": 20,
+    "failures": [],
+    "results": [
+        {
+            "name": "Exact asset value",
+            "category": "numeric_precision",
+            "expected": "supported",
+            "actual": "supported",
+            "passed": true,
+            "explanation": "The evidence states that for the year ended December 31, 1997, Total Assets were $27,275,300, which exactly matches the claim's metric, period, and amount."
+        },
+        {
+            "name": "Equivalent million notation",
+            "category": "numeric_precision",
+            "expected": "supported",
+            "actual": "supported",
+            "passed": true,
+            "explanation": "Evidence E1 gives Total Assets of $27,275,300 for 1997, which equals $27.2753 million, matching the claim."
+        },
+        {
+            "name": "Exact liability value",
+            "category": "numeric_precision",
+            "expected": "supported",
+            "actual": "supported",
+            "passed": true,
+            "explanation": "The evidence explicitly states that total liabilities for 1997 were $24,664,500, matching the claim exactly."
+        },
+        {
+            "name": "Beginning retained earnings",
+            "category": "financial_qualifier",
+            "expected": "supported",
+            "actual": "supported",
+            "passed": true,
+            "explanation": "The evidence states the beginning of year retained earnings are $1,900,300, exactly matching the claim."
+        },
+        {
+            "name": "Thousands unit conversion",
+            "category": "unit_conversion",
+            "expected": "supported",
+            "actual": "supported",
+            "passed": true,
+            "explanation": "The evidence reports Total Assets as 27,275.3 thousand dollars, which equals $27,275,300, matching the claim."
+        },
+        {
+            "name": "Explicit negative amount",
+            "category": "sign_handling",
+            "expected": "supported",
+            "actual": "supported",
+            "passed": true,
+            "explanation": "Evidence explicitly states the net loss is ($500,000), which is the same as a negative $500,000, directly matching the claim."
+        },
+        {
+            "name": "Explicit decrease",
+            "category": "trend_and_negation",
+            "expected": "supported",
+            "actual": "supported",
+            "passed": true,
+            "explanation": "Evidence states total liabilities were $25,000,000 in 1996 and $24,664,500 in 1997, confirming the decrease from $25,000,000 to $24,664,500."
+        },
+        {
+            "name": "Incorrect asset value",
+            "category": "numeric_contradiction",
+            "expected": "unsupported",
+            "actual": "unsupported",
+            "passed": true,
+            "explanation": "Evidence reports Total Assets for 1997 as $27,275,300, which contradicts the claim of $30,000,000 for the same metric and period."
+        },
+        {
+            "name": "Incorrect liability value",
+            "category": "numeric_contradiction",
+            "expected": "unsupported",
+            "actual": "unsupported",
+            "passed": true,
+            "explanation": "Evidence reports Total Liabilities for 1997 as $24,664,500, which contradicts the claim of $25,000,000."
+        },
+        {
+            "name": "Incorrect retained earnings",
+            "category": "financial_qualifier",
+            "expected": "unsupported",
+            "actual": "unsupported",
+            "passed": true,
+            "explanation": "The evidence states beginning-of-year retained earnings were $1,900,300, which directly contradicts the claim of $2,610,800."
+        },
+        {
+            "name": "Wrong sign",
+            "category": "sign_handling",
+            "expected": "unsupported",
+            "actual": "unsupported",
+            "passed": true,
+            "explanation": "Evidence reports a net loss of ($500,000), directly contradicting the claim of a positive net income of $500,000."
+        },
+        {
+            "name": "Reversed financial trend",
+            "category": "trend_and_negation",
+            "expected": "unsupported",
+            "actual": "unsupported",
+            "passed": true,
+            "explanation": "Evidence states total liabilities fell from $25,000,000 in 1996 to $24,664,500 in 1997, indicating a decrease, which directly contradicts the claim that they increased."
+        },
+        {
+            "name": "Incorrect unit scale",
+            "category": "unit_conversion",
+            "expected": "unsupported",
+            "actual": "unsupported",
+            "passed": true,
+            "explanation": "Evidence reports Total Assets as 27,275.3 thousand dollars, which equals $27,275,300, contradicting the claim that total assets were $27,275.3."
+        },
+        {
+            "name": "Contradicted negation",
+            "category": "negation",
+            "expected": "unsupported",
+            "actual": "unsupported",
+            "passed": true,
+            "explanation": "Evidence reports Total Liabilities of $24,664,500, directly contradicting the claim that no liabilities were reported."
+        },
+        {
+            "name": "Missing reporting year",
+            "category": "missing_context",
+            "expected": "uncertain",
+            "actual": "uncertain",
+            "passed": true,
+            "explanation": "The evidence states total assets were $27,275,300 but does not identify the reporting year, so it cannot confirm the amount for 1997."
+        },
+        {
+            "name": "Unverified reporting year",
+            "category": "date_qualification",
+            "expected": "uncertain",
+            "actual": "uncertain",
+            "passed": true,
+            "explanation": "The evidence provides Total Assets for 1997, not for 1998, so it does not establish the 1998 amount."
+        },
+        {
+            "name": "Ambiguous retained earnings",
+            "category": "financial_qualifier",
+            "expected": "uncertain",
+            "actual": "uncertain",
+            "passed": true,
+            "explanation": "The evidence provides a retained earnings amount of $2,610,800 but does not specify whether this figure is the beginning\u2011of\u2011year balance, so the claim is not directly supported nor contradicted."
+        },
+        {
+            "name": "Unsupported derived calculation",
+            "category": "calculation",
+            "expected": "uncertain",
+            "actual": "uncertain",
+            "passed": true,
+            "explanation": "The cited evidence only provides total assets and total liabilities and does not contain any information about net income, so it cannot confirm or contradict the claim."
+        },
+        {
+            "name": "Partially supported compound claim",
+            "category": "partial_support",
+            "expected": "uncertain",
+            "actual": "uncertain",
+            "passed": true,
+            "explanation": "Evidence confirms Total Assets of $27,275,300 for 1997, matching the claim, but it contains no information about total revenue, so the revenue part is not established."
+        },
+        {
+            "name": "Wrong evidence for the claim",
+            "category": "citation_mismatch",
+            "expected": "uncertain",
+            "actual": "uncertain",
+            "passed": true,
+            "explanation": "The evidence only reports total liabilities for 1997 and does not provide any information about total assets, so it cannot confirm or refute the claimed assets value."
+        }
+    ],
+    "metrics": {
+        "accuracy": 1.0,
+        "per_class": {
+            "supported": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+            },
+            "unsupported": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+            },
+            "uncertain": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+            }
+        },
+        "false_acceptance_rate": 0.0,
+        "false_rejection_rate": 0.0,
+        "over_rejection_rate": 0.0,
+        "over_abstention_rate": 0.0,
+        "confusion_matrix": {
+            "supported": {
+                "supported": 7,
+                "unsupported": 0,
+                "uncertain": 0
+            },
+            "unsupported": {
+                "supported": 0,
+                "unsupported": 7,
+                "uncertain": 0
+            },
+            "uncertain": {
+                "supported": 0,
+                "unsupported": 0,
+                "uncertain": 6
+            }
+        }
+    }
+}

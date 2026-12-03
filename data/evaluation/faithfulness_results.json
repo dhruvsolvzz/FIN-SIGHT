@@ -1,0 +1,87 @@
+{
+    "completed_cases": 6,
+    "total_cases": 6,
+    "results": [
+        {
+            "name": "Exact total assets",
+            "expected": "supported",
+            "actual": "supported",
+            "passed": true,
+            "explanation": "The evidence states that for the year ended December 31, 1997, Total Assets were $27,275,300, which exactly matches the claim."
+        },
+        {
+            "name": "Beginning retained earnings",
+            "expected": "supported",
+            "actual": "supported",
+            "passed": true,
+            "explanation": "The evidence explicitly lists the beginning retained earnings as $1,900,300, which matches the claim."
+        },
+        {
+            "name": "Incorrect total assets",
+            "expected": "unsupported",
+            "actual": "unsupported",
+            "passed": true,
+            "explanation": "The evidence states total assets were $27,275,300 for 1997, which does not match the claimed $30,000,000."
+        },
+        {
+            "name": "Incorrect total liabilities",
+            "expected": "unsupported",
+            "actual": "unsupported",
+            "passed": true,
+            "explanation": "The evidence states total liabilities were $24,664,500 for 1997, which does not match the claimed $25,000,000."
+        },
+        {
+            "name": "Missing reporting period",
+            "expected": "uncertain",
+            "actual": "uncertain",
+            "passed": true,
+            "explanation": "The evidence provides the total assets amount ($27,275,300) but does not specify the reporting year, so it does not confirm that this figure applies to 1997."
+        },
+        {
+            "name": "Ambiguous retained earnings qualifier",
+            "expected": "uncertain",
+            "actual": "uncertain",
+            "passed": true,
+            "explanation": "The evidence lists retained earnings of $2,610,800 but does not specify that this figure represents the beginning\u2011of\u2011year balance, so the claim is not directly established."
+        }
+    ],
+    "metrics": {
+        "accuracy": 1.0,
+        "per_class": {
+            "supported": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+            },
+            "unsupported": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+            },
+            "uncertain": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+            }
+        },
+        "false_acceptance_rate": 0.0,
+        "false_rejection_rate": 0.0,
+        "confusion_matrix": {
+            "supported": {
+                "supported": 2,
+                "unsupported": 0,
+                "uncertain": 0
+            },
+            "unsupported": {
+                "supported": 0,
+                "unsupported": 2,
+                "uncertain": 0
+            },
+            "uncertain": {
+                "supported": 0,
+                "unsupported": 0,
+                "uncertain": 2
+            }
+        }
+    }
+}
