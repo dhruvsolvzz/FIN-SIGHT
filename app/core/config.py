@@ -6,6 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
 
+    groq_model: str = "openai/gpt-oss-120b"
     app_name: str = "FinSight API"
     app_version: str = "0.1.0"
     environment: str = "development"

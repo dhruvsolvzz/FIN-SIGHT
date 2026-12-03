@@ -1,4 +1,5 @@
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -12,6 +13,37 @@ from qdrant_client.models import (
 
 from app.services.embedding_service import EmbeddingService
 from app.services.qdrant_store import QdrantStore
+
+
+RRF_K = 60
+
+QUERY_STOPWORDS = {
+    "what",
+    "was",
+    "were",
+    "is",
+    "are",
+    "the",
+    "a",
+    "an",
+    "in",
+    "on",
+    "at",
+    "of",
+    "for",
+    "during",
+    "to",
+    "from",
+    "do",
+    "does",
+    "did",
+    "me",
+    "please",
+    "show",
+    "tell",
+    "find",
+    "give",
+}
 
 
 @dataclass(frozen=True)
@@ -44,7 +76,9 @@ class RetrievalService:
 
     Responsibilities:
     - Embed user questions.
+    - Generate normalized query variants.
     - Search Qdrant.
+    - Fuse ranked results using Reciprocal Rank Fusion.
     - Apply financial metadata filters.
     - Return ranked chunks with provenance.
 
@@ -70,9 +104,127 @@ class RetrievalService:
             raise ValueError(
                 "Qdrant and embedding-service dimensions differ. "
                 f"Qdrant: {self.store.vector_size}, "
-                f"Embedding: "
-                f"{self.embedding_service.expected_dimension}."
+                f"Embedding: {self.embedding_service.expected_dimension}."
             )
+
+    # =====================================================
+    # QUERY EXPANSION
+    # =====================================================
+
+    @staticmethod
+    def _build_query_variants(query: str) -> list[str]:
+        """
+        Generate the original query and a normalized variant.
+
+        The original query preserves natural-language context.
+        The normalized query removes common conversational words.
+
+        Duplicate variants are removed.
+        """
+
+        original = query.strip()
+
+        tokens = re.findall(
+            r"\w+",
+            original.lower(),
+            flags=re.UNICODE,
+        )
+
+        normalized_tokens = [
+            token
+            for token in tokens
+            if token not in QUERY_STOPWORDS
+        ]
+
+        normalized = " ".join(normalized_tokens)
+
+        variants = [original]
+
+        if normalized and normalized.casefold() != original.casefold():
+            variants.append(normalized)
+
+        # Defensive deduplication.
+        unique_variants = []
+        seen = set()
+
+        for variant in variants:
+            key = variant.casefold()
+
+            if key not in seen:
+                seen.add(key)
+                unique_variants.append(variant)
+
+        return unique_variants
+
+    # =====================================================
+    # RECIPROCAL RANK FUSION
+    # =====================================================
+
+    @staticmethod
+    def _fuse_results(
+        ranked_results: list[list[Any]],
+    ) -> list[Any]:
+        """
+        Merge multiple ranked Qdrant result lists using RRF.
+
+        RRF formula:
+
+            score = sum(1 / (k + rank))
+
+        Rank starts at 1.
+
+        Duplicate chunks are counted once per result list.
+        The point with the highest original Qdrant similarity
+        score is retained for each chunk.
+        """
+
+        fused_scores: dict[str, float] = {}
+        best_points: dict[str, Any] = {}
+
+        for result_list in ranked_results:
+
+            seen_in_list = set()
+
+            for rank, point in enumerate(result_list, start=1):
+
+                point_id = str(point.id)
+
+                # A result must not contribute twice
+                # within the same ranked list.
+                if point_id in seen_in_list:
+                    continue
+
+                seen_in_list.add(point_id)
+
+                rrf_score = 1.0 / (RRF_K + rank)
+
+                fused_scores[point_id] = (
+                    fused_scores.get(point_id, 0.0)
+                    + rrf_score
+                )
+
+                existing_point = best_points.get(point_id)
+
+                if (
+                    existing_point is None
+                    or float(point.score)
+                    > float(existing_point.score)
+                ):
+                    best_points[point_id] = point
+
+        ranked_ids = sorted(
+            fused_scores,
+            key=lambda point_id: (
+                -fused_scores[point_id],
+                -float(best_points[point_id].score),
+                point_id,
+            ),
+        )
+
+        return [
+            best_points[point_id]
+            for point_id in ranked_ids
+        ]
 
     # =====================================================
     # FILTER CONSTRUCTION
@@ -87,11 +239,6 @@ class RetrievalService:
         chunk_type: str | None = None,
         include_review: bool = False,
     ) -> Filter | None:
-        """
-        Build exact-match Qdrant payload filters.
-
-        All supplied conditions are combined using AND.
-        """
 
         conditions = []
 
@@ -99,9 +246,7 @@ class RetrievalService:
             conditions.append(
                 FieldCondition(
                     key="document_id",
-                    match=MatchValue(
-                        value=document_id
-                    ),
+                    match=MatchValue(value=document_id),
                 )
             )
 
@@ -109,9 +254,7 @@ class RetrievalService:
             conditions.append(
                 FieldCondition(
                     key="table_index",
-                    match=MatchValue(
-                        value=table_index
-                    ),
+                    match=MatchValue(value=table_index),
                 )
             )
 
@@ -119,9 +262,7 @@ class RetrievalService:
             conditions.append(
                 FieldCondition(
                     key="section",
-                    match=MatchValue(
-                        value=section
-                    ),
+                    match=MatchValue(value=section),
                 )
             )
 
@@ -129,9 +270,7 @@ class RetrievalService:
             conditions.append(
                 FieldCondition(
                     key="page_numbers",
-                    match=MatchValue(
-                        value=page_number
-                    ),
+                    match=MatchValue(value=page_number),
                 )
             )
 
@@ -139,29 +278,22 @@ class RetrievalService:
             conditions.append(
                 FieldCondition(
                     key="chunk_type",
-                    match=MatchValue(
-                        value=chunk_type
-                    ),
+                    match=MatchValue(value=chunk_type),
                 )
             )
 
-        # Unverified records are excluded by default.
         if not include_review:
             conditions.append(
                 FieldCondition(
                     key="needs_review",
-                    match=MatchValue(
-                        value=False
-                    ),
+                    match=MatchValue(value=False),
                 )
             )
 
         if not conditions:
             return None
 
-        return Filter(
-            must=conditions
-        )
+        return Filter(must=conditions)
 
     # =====================================================
     # INPUT VALIDATION
@@ -178,18 +310,14 @@ class RetrievalService:
     ) -> None:
 
         if not isinstance(query, str) or not query.strip():
-            raise ValueError(
-                "Search query cannot be empty."
-            )
+            raise ValueError("Search query cannot be empty.")
 
         if (
             not isinstance(top_k, int)
             or isinstance(top_k, bool)
             or top_k <= 0
         ):
-            raise ValueError(
-                "top_k must be a positive integer."
-            )
+            raise ValueError("top_k must be a positive integer.")
 
         if table_index is not None:
             if (
@@ -213,9 +341,7 @@ class RetrievalService:
 
         if section is not None:
             if not isinstance(section, str) or not section.strip():
-                raise ValueError(
-                    "section cannot be empty."
-                )
+                raise ValueError("section cannot be empty.")
 
         if chunk_type is not None:
             allowed_types = {
@@ -227,6 +353,41 @@ class RetrievalService:
                 raise ValueError(
                     f"Unsupported chunk_type: {chunk_type}"
                 )
+
+    # =====================================================
+    # EMBEDDING VALIDATION
+    # =====================================================
+
+    def _encode_query(self, query: str) -> list[float]:
+        """Encode and validate one query vector."""
+
+        query_vectors = self.embedding_service.encode_queries(
+            [query]
+        )
+
+        query_vector = np.asarray(
+            query_vectors,
+            dtype=np.float32,
+        )
+
+        expected_shape = (
+            1,
+            self.store.vector_size,
+        )
+
+        if query_vector.shape != expected_shape:
+            raise ValueError(
+                f"Invalid query embedding shape: "
+                f"{query_vector.shape}. "
+                f"Expected: {expected_shape}."
+            )
+
+        if not np.isfinite(query_vector).all():
+            raise ValueError(
+                "Query embedding contains non-finite values."
+            )
+
+        return query_vector[0].tolist()
 
     # =====================================================
     # RESULT MAPPING
@@ -294,22 +455,6 @@ class RetrievalService:
         chunk_type: str | None = None,
         include_review: bool = False,
     ) -> list[RetrievalResult]:
-        """
-        Search financial chunks using dense vector similarity.
-
-        Args:
-            query: Natural-language financial question.
-            top_k: Maximum number of results.
-            document_id: Optional document filter.
-            table_index: Optional zero-based table filter.
-            section: Optional exact accounting section.
-            page_number: Optional PDF page filter.
-            chunk_type: Optional chunk type filter.
-            include_review: Include unverified records when True.
-
-        Returns:
-            Ranked financial chunks with scores and provenance.
-        """
 
         self._validate_search_inputs(
             query=query,
@@ -320,10 +465,7 @@ class RetrievalService:
             chunk_type=chunk_type,
         )
 
-        # -------------------------------------------------
-        # 1. Verify the collection exists.
-        # -------------------------------------------------
-
+        # 1. Verify collection exists.
         if not self.store.client.collection_exists(
             collection_name=self.store.collection_name
         ):
@@ -332,37 +474,7 @@ class RetrievalService:
                 f"{self.store.collection_name}"
             )
 
-        # -------------------------------------------------
-        # 2. Generate query embedding.
-        # -------------------------------------------------
-
-        query_vectors = self.embedding_service.encode_queries(
-            [query.strip()]
-        )
-
-        query_vector = np.asarray(
-            query_vectors,
-            dtype=np.float32,
-        )
-
-        if query_vector.shape != (
-            1,
-            self.store.vector_size,
-        ):
-            raise ValueError(
-                f"Invalid query embedding shape: "
-                f"{query_vector.shape}"
-            )
-
-        if not np.isfinite(query_vector).all():
-            raise ValueError(
-                "Query embedding contains non-finite values."
-            )
-
-        # -------------------------------------------------
-        # 3. Build metadata filters.
-        # -------------------------------------------------
-
+        # 2. Build metadata filters once.
         query_filter = self._build_filter(
             document_id=document_id,
             table_index=table_index,
@@ -372,24 +484,32 @@ class RetrievalService:
             include_review=include_review,
         )
 
-        # -------------------------------------------------
-        # 4. Search Qdrant.
-        # -------------------------------------------------
+        # 3. Generate original and normalized queries.
+        query_variants = self._build_query_variants(query)
 
-        response = self.store.client.query_points(
-            collection_name=self.store.collection_name,
-            query=query_vector[0].tolist(),
-            query_filter=query_filter,
-            limit=top_k,
-            with_payload=True,
-            with_vectors=False,
-        )
+        # 4. Retrieve candidates independently for each variant.
+        ranked_results = []
 
-        # -------------------------------------------------
-        # 5. Map results into application objects.
-        # -------------------------------------------------
+        for query_variant in query_variants:
 
+            query_vector = self._encode_query(query_variant)
+
+            response = self.store.client.query_points(
+                collection_name=self.store.collection_name,
+                query=query_vector,
+                query_filter=query_filter,
+                limit=top_k,
+                with_payload=True,
+                with_vectors=False,
+            )
+
+            ranked_results.append(response.points)
+
+        # 5. Fuse ranked lists.
+        fused_points = self._fuse_results(ranked_results)
+
+        # 6. Map fused results and enforce final top_k.
         return [
             self._map_result(point)
-            for point in response.points
+            for point in fused_points[:top_k]
         ]

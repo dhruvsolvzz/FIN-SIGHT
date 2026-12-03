@@ -1,4 +1,5 @@
 
+from types import SimpleNamespace
 from uuid import NAMESPACE_URL, uuid5
 
 import numpy as np
@@ -37,9 +38,7 @@ class FakeEmbeddingService:
 
 
 def make_id(value: str) -> str:
-    return str(
-        uuid5(NAMESPACE_URL, value)
-    )
+    return str(uuid5(NAMESPACE_URL, value))
 
 
 @pytest.fixture
@@ -156,6 +155,41 @@ def retrieval_setup():
 
 
 # =====================================================
+# QUERY EXPANSION
+# =====================================================
+
+def test_builds_normalized_query_variant():
+    variants = RetrievalService._build_query_variants(
+        "What was retained earnings in 1997?"
+    )
+
+    assert variants == [
+        "What was retained earnings in 1997?",
+        "retained earnings 1997",
+    ]
+
+
+def test_does_not_duplicate_identical_query():
+    variants = RetrievalService._build_query_variants(
+        "retained earnings 1997"
+    )
+
+    assert variants == [
+        "retained earnings 1997",
+    ]
+
+
+def test_original_query_is_preserved():
+    query = "What were total assets in 1997?"
+
+    variants = RetrievalService._build_query_variants(
+        query
+    )
+
+    assert variants[0] == query
+
+
+# =====================================================
 # BASIC RETRIEVAL
 # =====================================================
 
@@ -205,7 +239,7 @@ def test_returns_structured_provenance(
     assert result.chunk_id == result.payload["chunk_id"]
 
 
-def test_query_embedding_is_generated(
+def test_query_embedding_is_generated_for_each_variant(
     retrieval_setup,
 ):
     retrieval, embedding_service, _ = retrieval_setup
@@ -218,8 +252,137 @@ def test_query_embedding_is_generated(
     )
 
     assert embedding_service.received_queries == [
-        query
+        query,
+        "total assets 1997",
     ]
+
+
+def test_single_variant_generates_one_embedding(
+    retrieval_setup,
+):
+    retrieval, embedding_service, _ = retrieval_setup
+
+    query = "Total assets"
+
+    retrieval.search(
+        query,
+        document_id="document-A",
+    )
+
+    assert embedding_service.received_queries == [
+        query,
+    ]
+
+
+def test_merged_results_respect_top_k(
+    retrieval_setup,
+):
+    retrieval, _, _ = retrieval_setup
+
+    results = retrieval.search(
+        "What were total assets in 1997?",
+        top_k=1,
+        document_id="document-A",
+    )
+
+    assert len(results) == 1
+
+
+# =====================================================
+# RECIPROCAL RANK FUSION
+# =====================================================
+
+def test_rrf_merges_duplicate_chunks():
+    point_a = SimpleNamespace(
+        id="chunk-a",
+        score=0.95,
+    )
+
+    point_b = SimpleNamespace(
+        id="chunk-b",
+        score=0.85,
+    )
+
+    point_a_second_query = SimpleNamespace(
+        id="chunk-a",
+        score=0.90,
+    )
+
+    fused = RetrievalService._fuse_results(
+        [
+            [point_a, point_b],
+            [point_a_second_query],
+        ]
+    )
+
+    chunk_ids = [
+        str(point.id)
+        for point in fused
+    ]
+
+    assert chunk_ids == [
+        "chunk-a",
+        "chunk-b",
+    ]
+
+    assert len(chunk_ids) == len(set(chunk_ids))
+
+
+def test_rrf_preserves_best_original_similarity_score():
+    point_a_first = SimpleNamespace(
+        id="chunk-a",
+        score=0.90,
+    )
+
+    point_a_second = SimpleNamespace(
+        id="chunk-a",
+        score=0.95,
+    )
+
+    fused = RetrievalService._fuse_results(
+        [
+            [point_a_first],
+            [point_a_second],
+        ]
+    )
+
+    assert len(fused) == 1
+
+    assert fused[0].score == 0.95
+
+
+def test_rrf_combines_rankings():
+    point_a = SimpleNamespace(
+        id="chunk-a",
+        score=0.90,
+    )
+
+    point_b = SimpleNamespace(
+        id="chunk-b",
+        score=0.85,
+    )
+
+    point_c = SimpleNamespace(
+        id="chunk-c",
+        score=0.80,
+    )
+
+    fused = RetrievalService._fuse_results(
+        [
+            [point_a, point_b, point_c],
+            [point_c, point_b, point_a],
+        ]
+    )
+
+    # Every chunk has the same total RRF score because
+    # the rankings are exact reversals.
+    assert {
+        point.id for point in fused
+    } == {
+        "chunk-a",
+        "chunk-b",
+        "chunk-c",
+    }
 
 
 # =====================================================

@@ -1,0 +1,242 @@
+
+from unittest.mock import Mock
+
+import pytest
+
+from app.schemas.answer import GeneratedAnswer
+from app.schemas.rag import RAGResponse
+from app.services.rag_service import RAGService
+from app.services.context_builder import EvidenceContext, EvidenceItem, EvidenceSource
+from app.services.citation_validator import CitationValidationResult
+
+
+@pytest.fixture
+def mock_dependencies():
+    retrieval_service = Mock()
+    context_builder = Mock()
+    answer_generator = Mock()
+    citation_validator = Mock()
+
+    return {
+        "retrieval_service": retrieval_service,
+        "context_builder": context_builder,
+        "answer_generator": answer_generator,
+        "citation_validator": citation_validator,
+    }
+
+
+@pytest.fixture
+def rag_service(mock_dependencies):
+    return RAGService(
+        retrieval_service=mock_dependencies["retrieval_service"],
+        context_builder=mock_dependencies["context_builder"],
+        answer_generator=mock_dependencies["answer_generator"],
+        citation_validator=mock_dependencies["citation_validator"],
+    )
+
+
+@pytest.fixture
+def sample_context():
+    evidence = EvidenceItem(
+        evidence_id="E1",
+        content="Total assets in 1997 were $27,275,300.",
+        source=EvidenceSource(
+            chunk_id="chunk-001",
+            document_id="document-001",
+            chunk_type="financial_table",
+            retrieval_score=0.85,
+        ),
+    )
+
+    return EvidenceContext(
+        question="What were total assets in 1997?",
+        evidence=[evidence],
+    )
+
+
+@pytest.fixture
+def sample_answer():
+    return GeneratedAnswer(
+        answer="Total assets in 1997 were $27,275,300.",
+        citations=["E1"],
+        insufficient_evidence=False,
+    )
+
+
+@pytest.fixture
+def valid_citation_result():
+    return CitationValidationResult(
+        is_valid=True,
+        errors=[],
+        valid_citations=["E1"],
+        unknown_citations=[],
+        duplicate_citations=[],
+    )
+
+
+def test_successful_rag_pipeline(
+    rag_service,
+    mock_dependencies,
+    sample_context,
+    sample_answer,
+    valid_citation_result,
+):
+    retrieval = mock_dependencies["retrieval_service"]
+    builder = mock_dependencies["context_builder"]
+    generator = mock_dependencies["answer_generator"]
+    validator = mock_dependencies["citation_validator"]
+
+    retrieval.search.return_value = [Mock()]
+    builder.build.return_value = sample_context
+    generator.generate.return_value = sample_answer
+    validator.validate.return_value = valid_citation_result
+
+    response = rag_service.ask(
+        question="What were total assets in 1997?"
+    )
+
+    assert isinstance(response, RAGResponse)
+    assert response.answer == "Total assets in 1997 were $27,275,300."
+    assert response.citations == ["E1"]
+    assert response.citation_valid is True
+    assert response.insufficient_evidence is False
+    assert response.retrieval_count == 1
+
+    retrieval.search.assert_called_once()
+    builder.build.assert_called_once()
+    generator.generate.assert_called_once_with(sample_context)
+    validator.validate.assert_called_once()
+
+
+def test_empty_question_rejected(rag_service, mock_dependencies):
+    with pytest.raises(ValueError, match="Question cannot be empty"):
+        rag_service.ask("   ")
+
+    mock_dependencies["retrieval_service"].search.assert_not_called()
+
+
+def test_invalid_top_k_rejected(rag_service, mock_dependencies):
+    with pytest.raises(ValueError, match="top_k"):
+        rag_service.ask(
+            question="What were total assets?",
+            top_k=0,
+        )
+
+    mock_dependencies["retrieval_service"].search.assert_not_called()
+
+
+def test_no_retrieved_evidence(
+    rag_service,
+    mock_dependencies,
+):
+    retrieval = mock_dependencies["retrieval_service"]
+    builder = mock_dependencies["context_builder"]
+    generator = mock_dependencies["answer_generator"]
+    validator = mock_dependencies["citation_validator"]
+
+    empty_context = EvidenceContext(
+        question="What were total assets in 1997?",
+        evidence=[],
+    )
+
+    insufficient_answer = GeneratedAnswer(
+        answer="I don't have enough evidence to answer this question.",
+        citations=[],
+        insufficient_evidence=True,
+    )
+
+    retrieval.search.return_value = []
+    builder.build.return_value = empty_context
+    generator.generate.return_value = insufficient_answer
+
+    validator.validate.return_value = CitationValidationResult(
+        is_valid=True,
+        errors=[],
+        valid_citations=[],
+        unknown_citations=[],
+        duplicate_citations=[],
+    )
+
+    response = rag_service.ask(
+        "What were total assets in 1997?"
+    )
+
+    assert response.insufficient_evidence is True
+    assert response.citations == []
+    assert response.citation_valid is True
+    assert response.retrieval_count == 0
+
+    generator.generate.assert_called_once_with(empty_context)
+
+
+def test_invalid_citations_fail_closed(
+    rag_service,
+    mock_dependencies,
+    sample_context,
+    sample_answer,
+):
+    retrieval = mock_dependencies["retrieval_service"]
+    builder = mock_dependencies["context_builder"]
+    generator = mock_dependencies["answer_generator"]
+    validator = mock_dependencies["citation_validator"]
+
+    retrieval.search.return_value = [Mock()]
+    builder.build.return_value = sample_context
+    generator.generate.return_value = sample_answer
+
+    validator.validate.return_value = CitationValidationResult(
+        is_valid=False,
+        errors=["Unknown citation: E99"],
+        valid_citations=[],
+        unknown_citations=["E99"],
+        duplicate_citations=[],
+    )
+
+    response = rag_service.ask(
+        "What were total assets in 1997?"
+    )
+
+    assert response.citation_valid is False
+    assert response.citations == []
+    assert response.insufficient_evidence is True
+    assert "couldn't verify" in response.answer
+    assert response.citation_errors == ["Unknown citation: E99"]
+
+
+def test_metadata_filters_are_forwarded(
+    rag_service,
+    mock_dependencies,
+    sample_context,
+    sample_answer,
+    valid_citation_result,
+):
+    retrieval = mock_dependencies["retrieval_service"]
+
+    retrieval.search.return_value = []
+    mock_dependencies["context_builder"].build.return_value = sample_context
+    mock_dependencies["answer_generator"].generate.return_value = sample_answer
+    mock_dependencies["citation_validator"].validate.return_value = (
+        valid_citation_result
+    )
+
+    rag_service.ask(
+        question="What were total assets?",
+        top_k=10,
+        document_id="document-123",
+        table_index=1,
+        section="ASSETS",
+        page_number=3,
+        chunk_type="table_row",
+        include_review=True,
+    )
+
+    retrieval.search.assert_called_once_with(
+        query="What were total assets?",
+        top_k=10,
+        document_id="document-123",
+        table_index=1,
+        section="ASSETS",
+        page_number=3,
+        chunk_type="table_row",
+        include_review=True,
+    )
