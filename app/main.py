@@ -16,6 +16,7 @@ from app.services.retrieval_service import RetrievalService
 from app.services.context_builder import ContextBuilder
 from app.services.answer_generator import AnswerGenerator
 from app.services.citation_validator import CitationValidator
+from app.services.faithfulness_verifier import FaithfulnessVerifier
 from app.services.rag_service import RAGService
 
 
@@ -49,11 +50,14 @@ async def lifespan(app: FastAPI):
 
         citation_validator = CitationValidator()
 
+        faithfulness_verifier = FaithfulnessVerifier()
+
         rag_service = RAGService(
             retrieval_service=retrieval_service,
             context_builder=context_builder,
             answer_generator=answer_generator,
             citation_validator=citation_validator,
+            faithfulness_verifier=faithfulness_verifier,
         )
 
         app.state.rag_service = rag_service
