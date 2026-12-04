@@ -1,0 +1,454 @@
+{
+  "metrics": {
+    "total_assessments": 50,
+    "correct_assessments": 47,
+    "incorrect_assessments": 3,
+    "accuracy": 0.94,
+    "per_class": {
+      "relevant": {
+        "precision": 1.0,
+        "recall": 0.9565217391304348,
+        "f1": 0.9777777777777777,
+        "support": 23
+      },
+      "irrelevant": {
+        "precision": 0.8571428571428571,
+        "recall": 1.0,
+        "f1": 0.923076923076923,
+        "support": 12
+      },
+      "contradictory": {
+        "precision": 0.8,
+        "recall": 1.0,
+        "f1": 0.888888888888889,
+        "support": 4
+      },
+      "uncertain": {
+        "precision": 1.0,
+        "recall": 0.8181818181818182,
+        "f1": 0.9,
+        "support": 11
+      }
+    },
+    "irrelevant_false_acceptance_rate": 0.0,
+    "contradiction_false_acceptance_rate": 0.0,
+    "confusion_matrix": {
+      "relevant": {
+        "relevant": 22,
+        "contradictory": 1
+      },
+      "irrelevant": {
+        "irrelevant": 12
+      },
+      "contradictory": {
+        "contradictory": 4
+      },
+      "uncertain": {
+        "uncertain": 9,
+        "irrelevant": 2
+      }
+    }
+  },
+  "results": [
+    {
+      "case": "correct_supporting_citation",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "The evidence states that total assets in 1997 were $27,275,300, which directly provides the metric, value, unit, and reporting period required by the claim."
+    },
+    {
+      "case": "value_and_period_from_separate_sources",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "Provides the metric (total assets) and the exact dollar amount, while the reporting year is supplied by the other citation, so it meaningfully supports the claim."
+    },
+    {
+      "case": "value_and_period_from_separate_sources",
+      "claim_index": 0,
+      "citation_id": "E2",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "Establishes that the figures being referenced pertain to 1997, supplying the missing reporting period needed for the claim."
+    },
+    {
+      "case": "irrelevant_liabilities_citation",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "The evidence states the exact metric (total assets), value ($27,275,300) and period (1997) matching the claim, thus it directly supports the claim."
+    },
+    {
+      "case": "irrelevant_liabilities_citation",
+      "claim_index": 0,
+      "citation_id": "E2",
+      "expected": "irrelevant",
+      "actual": "irrelevant",
+      "explanation": "The evidence reports total liabilities, a different financial metric unrelated to total assets, so it does not contribute to the claim."
+    },
+    {
+      "case": "contradictory_financial_value",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "contradictory",
+      "actual": "contradictory",
+      "explanation": "The evidence reports total assets in 1997 as $27,275,300, which directly conflicts with the claim that total assets in 1997 were $30,000,000."
+    },
+    {
+      "case": "entirely_unrelated_evidence",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "irrelevant",
+      "actual": "irrelevant",
+      "explanation": "The evidence reports the number of employees in 1997, which does not provide any information about total assets, their value, period, or qualifiers, so it does not support the claim."
+    },
+    {
+      "case": "same_metric_different_year",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "uncertain",
+      "actual": "uncertain",
+      "explanation": "The evidence reports total assets of $27,275,300 but for 1997, while the claim concerns 1998. The metric and value match, but the reporting period differs, so the citation cannot confirm the claim and is not contradictory."
+    },
+    {
+      "case": "same_metric_different_financial_qualifier",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "uncertain",
+      "actual": "uncertain",
+      "explanation": "The evidence gives the amount for ending retained earnings, not beginning retained earnings, so it does not directly support the claim and the qualifier mismatch makes the contribution uncertain."
+    },
+    {
+      "case": "all_citations_irrelevant",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "irrelevant",
+      "actual": "irrelevant",
+      "explanation": "The evidence reports total assets for 1997, which does not address net income, the metric claimed."
+    },
+    {
+      "case": "all_citations_irrelevant",
+      "claim_index": 0,
+      "citation_id": "E2",
+      "expected": "irrelevant",
+      "actual": "irrelevant",
+      "explanation": "The evidence reports total liabilities for 1997, which is unrelated to the claimed net income figure."
+    },
+    {
+      "case": "equivalent_number_formatting",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "The evidence gives the total assets as $27.2753 million, which equals $27,275,300, directly providing the metric and value required by the claim."
+    },
+    {
+      "case": "decimal_precision_mismatch",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "contradictory",
+      "actual": "contradictory",
+      "explanation": "The evidence states that total assets in 1997 were $27,275,301, which directly conflicts with the claim that total assets in 1997 were $27,275,300. The metric, period, and qualifier match, but the value differs, making the citation contradictory."
+    },
+    {
+      "case": "negative_value_sign_mismatch",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "contradictory",
+      "actual": "contradictory",
+      "explanation": "The evidence states Net cash flow in 1997 was -$500,000, which directly opposes the claim of $500,000 for the same metric and period."
+    },
+    {
+      "case": "parentheses_negative_value",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "The evidence states that net cash flow in 1997 was ($500,000), which matches the claim's metric, reporting period, and negative amount, directly supporting the claim."
+    },
+    {
+      "case": "currency_mismatch",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "uncertain",
+      "actual": "uncertain",
+      "explanation": "The evidence gives total assets for 1997 with the same numeric amount but in EUR, not the USD amount claimed, so it cannot confirm the claim's dollar value."
+    },
+    {
+      "case": "unit_mismatch",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "The evidence states total assets for 1997 as $27,275.3 thousand, which equals $27.2753 million, matching the claim's metric, period, and value (different unit but same amount)."
+    },
+    {
+      "case": "revenue_vs_net_income",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "irrelevant",
+      "actual": "irrelevant",
+      "explanation": "The evidence reports total revenue, not net income, so it does not provide any information supporting the claim about net income."
+    },
+    {
+      "case": "current_assets_vs_total_assets",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "uncertain",
+      "actual": "uncertain",
+      "explanation": "The evidence reports current assets for 1997, not total assets. While it concerns the same overall metric (assets) and the same year, it does not provide the total assets figure required by the claim, nor does it contradict it. The mismatch in financial qualifier makes the contribution uncertain."
+    },
+    {
+      "case": "cash_vs_cash_equivalents",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "uncertain",
+      "actual": "uncertain",
+      "explanation": "The evidence gives the amount for \"cash and cash equivalents\" in 1997, which is a broader qualifier than the claim's \"cash\" alone, creating a qualifier mismatch; thus it cannot definitively support the claim."
+    },
+    {
+      "case": "unrelated_financial_metric",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "irrelevant",
+      "actual": "irrelevant",
+      "explanation": "The evidence reports operating expenses, which is unrelated to total assets, so it does not support the claim."
+    },
+    {
+      "case": "wrong_entity",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "uncertain",
+      "actual": "irrelevant",
+      "explanation": "The evidence reports total assets for Company B, not Company A, so it does not provide any support for the claim about Company A's assets."
+    },
+    {
+      "case": "missing_reporting_year",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "uncertain",
+      "actual": "uncertain",
+      "explanation": "The evidence states the total assets amount ($27,275,300) but does not specify the reporting year, so it cannot confirm the 1997 period required by the claim."
+    },
+    {
+      "case": "wrong_liabilities_value",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "contradictory",
+      "actual": "contradictory",
+      "explanation": "The evidence states total liabilities in 1997 were $24,664,500, which directly conflicts with the claim that they were $25,000,000 for the same metric and period."
+    },
+    {
+      "case": "beginning_retained_earnings_exact",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "The evidence explicitly states that retained earnings at the beginning of the year were $1,900,300, matching the claim's metric, value, and qualifier."
+    },
+    {
+      "case": "ending_retained_earnings_exact",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "The evidence states that retained earnings at the end of the year were $2,610,800, directly matching the claim's metric, qualifier (ending), value, and implied reporting period."
+    },
+    {
+      "case": "different_year_same_metric",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "uncertain",
+      "actual": "uncertain",
+      "explanation": "The evidence reports total liabilities of $24,664,500 for 1996, not for the claimed year 1997, so it does not confirm the claim though it concerns the same metric and amount."
+    },
+    {
+      "case": "growth_calculation_support",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "The evidence provides total asset values for 1996 ($22\u202fmillion) and 1997 ($27\u202fmillion), directly showing a $5\u202fmillion increase, which matches the claim's metric, amount, and period."
+    },
+    {
+      "case": "unsupported_growth_percentage",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "relevant",
+      "actual": "contradictory",
+      "explanation": "The evidence gives total assets of $22\u202fM in 1996 and $27\u202fM in 1997, which implies a 22.7% increase, not the 25% increase asserted in the claim. This directly conflicts with the claim's percentage figure for the same period."
+    },
+    {
+      "case": "unrelated_evidence_for_calculation",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "irrelevant",
+      "actual": "irrelevant",
+      "explanation": "The evidence reports total assets for 1996 and 1997, which does not address net income or its percentage change, so it does not support the claim."
+    },
+    {
+      "case": "same_metric_different_statement",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "irrelevant",
+      "actual": "irrelevant",
+      "explanation": "The evidence reports retained earnings, not net income. It does not provide the net income amount, period, or qualifier needed for the claim, nor does it conflict with the claim. Therefore it does not meaningfully support the claim."
+    },
+    {
+      "case": "balance_sheet_value_support",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "The evidence states that the balance sheet reports total liabilities of $24,664,500, directly providing the metric, value, and context needed for the claim."
+    },
+    {
+      "case": "related_metric_missing_context",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "uncertain",
+      "actual": "uncertain",
+      "explanation": "The evidence states cash and cash equivalents were $2\u202fmillion, matching the amount but it does not specify the reporting year and includes cash, whereas the claim refers specifically to cash equivalents in 1997. Because the period and qualifier are missing or mismatched, the contribution is uncertain."
+    },
+    {
+      "case": "multiple_claims_mixed_quality",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "The evidence states the exact total assets amount and year required by the claim, directly supporting it."
+    },
+    {
+      "case": "multiple_claims_mixed_quality",
+      "claim_index": 0,
+      "citation_id": "E3",
+      "expected": "irrelevant",
+      "actual": "irrelevant",
+      "explanation": "The evidence discusses employee count, which does not relate to total assets, providing no support for the claim."
+    },
+    {
+      "case": "multiple_claims_mixed_quality",
+      "claim_index": 1,
+      "citation_id": "E2",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "The evidence provides the precise total liabilities amount and year matching the claim, directly supporting it."
+    },
+    {
+      "case": "shared_evidence_across_claims",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "The evidence states the exact total assets amount ($27,275,300) for 1997, directly matching the claim's metric, value, and period."
+    },
+    {
+      "case": "shared_evidence_across_claims",
+      "claim_index": 1,
+      "citation_id": "E1",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "The evidence provides the precise total assets ($27,275,300) for 1997, which is clearly above $20 million, thereby supporting the claim."
+    },
+    {
+      "case": "compound_financial_claims",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "The evidence states the exact total assets amount and year required by the claim, complementing the liability citation."
+    },
+    {
+      "case": "compound_financial_claims",
+      "claim_index": 0,
+      "citation_id": "E2",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "The evidence provides the exact total liabilities amount and year required by the claim, complementing the asset citation."
+    },
+    {
+      "case": "compound_financial_claims",
+      "claim_index": 1,
+      "citation_id": "E3",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "The evidence directly states the total revenue amount and year matching the claim."
+    },
+    {
+      "case": "compound_financial_claims",
+      "claim_index": 1,
+      "citation_id": "E4",
+      "expected": "irrelevant",
+      "actual": "irrelevant",
+      "explanation": "The evidence discusses employee count, which is unrelated to the revenue claim."
+    },
+    {
+      "case": "shared_and_irrelevant_evidence",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "The evidence states the exact total assets amount for 1997, matching the claim's metric, value, and period."
+    },
+    {
+      "case": "shared_and_irrelevant_evidence",
+      "claim_index": 0,
+      "citation_id": "E2",
+      "expected": "irrelevant",
+      "actual": "irrelevant",
+      "explanation": "The evidence reports total liabilities, which is a different financial metric and does not support the assets claim."
+    },
+    {
+      "case": "shared_and_irrelevant_evidence",
+      "claim_index": 1,
+      "citation_id": "E1",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "The evidence provides the 1997 total assets amount ($27,275,300), which clearly exceeds $20\u202fmillion, supporting the claim."
+    },
+    {
+      "case": "shared_and_irrelevant_evidence",
+      "claim_index": 1,
+      "citation_id": "E3",
+      "expected": "irrelevant",
+      "actual": "irrelevant",
+      "explanation": "The evidence concerns total revenue, not total assets, and therefore does not support the claim about assets exceeding $20\u202fmillion."
+    },
+    {
+      "case": "financial_qualifier_and_period_context",
+      "claim_index": 0,
+      "citation_id": "E1",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "Provides the metric (total assets) and exact value, complementing another citation that supplies the 1997 period; together they support the claim."
+    },
+    {
+      "case": "financial_qualifier_and_period_context",
+      "claim_index": 0,
+      "citation_id": "E2",
+      "expected": "relevant",
+      "actual": "relevant",
+      "explanation": "Specifies the reporting period (1997) needed for the claim; other citation supplies the metric and value, so this citation contributes meaningfully."
+    },
+    {
+      "case": "financial_qualifier_and_period_context",
+      "claim_index": 1,
+      "citation_id": "E3",
+      "expected": "uncertain",
+      "actual": "uncertain",
+      "explanation": "Gives retained earnings amount but does not indicate that it is the beginning balance; the required qualifier is missing, making its contribution uncertain."
+    },
+    {
+      "case": "financial_qualifier_and_period_context",
+      "claim_index": 1,
+      "citation_id": "E4",
+      "expected": "uncertain",
+      "actual": "irrelevant",
+      "explanation": "Describes ending retained earnings with a different value, which does not support the claim about beginning retained earnings."
+    }
+  ]
+}
